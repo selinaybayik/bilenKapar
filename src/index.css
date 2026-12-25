@@ -1854,3 +1854,75 @@ body {
   55%, 80% { transform: rotate(-90deg); }
   100% { transform: rotate(0deg); }
 }
+/* Yatay telefonda klavye açıldığında emojiler + input hep görünsün */
+@media (orientation: landscape) and (max-height: 560px) {
+  .game-page.my-typing-turn .game-topbar,
+  .game-page.my-typing-turn .scoreboard,
+  .game-page.my-typing-turn .game-host-panel,
+  .game-page.my-typing-turn .game-sub-actions,
+  .game-page.my-typing-turn .emoji-prompt,
+  .game-page.my-typing-turn .bonus-banner,
+  .game-page.my-typing-turn .hint-box {
+    display: none;
+  }
+
+  .game-page.my-typing-turn {
+    height: 100dvh;
+    padding: 6px 10px;
+    overflow: hidden;
+  }
+
+  .game-page.my-typing-turn .game-layout,
+  .game-page.my-typing-turn .game-arena {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: 6px 10px;
+    width: 100%;
+    max-width: 100%;
+  }
+
+  .game-page.my-typing-turn .emoji-stage-card {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    padding: 6px 12px;
+    margin: 0;
+  }
+
+  .game-page.my-typing-turn .emoji-display {
+    font-size: 1.9rem;
+    gap: 6px;
+    margin: 0;
+  }
+
+  .game-page.my-typing-turn .timer-pill {
+    margin: 0;
+    font-size: 0.78rem;
+    padding: 4px 10px;
+    white-space: nowrap;
+  }
+
+  .game-page.my-typing-turn .timer-bar-track {
+    display: none;
+  }
+
+  .game-page.my-typing-turn .answer-form {
+    display: flex;
+    gap: 8px;
+    margin: 0;
+    width: 100%;
+  }
+
+  .game-page.my-typing-turn .answer-form input {
+    flex: 1;
+    padding: 9px 12px;
+    font-size: 1rem;
+  }
+
+  .game-page.my-typing-turn .answer-form .btn-primary {
+    padding: 9px 16px;
+    white-space: nowrap;
+  }
+}

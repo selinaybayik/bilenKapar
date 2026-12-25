@@ -16,10 +16,10 @@ import {
 import StudioBackdrop from "../common/StudioBackdrop";
 
 const DIFFICULTY_META = {
-  easy: { label: "KOLAY SEVİYE", time: 25, cls: "easy" },
-  medium: { label: "ORTA SEVİYE", time: 30, cls: "medium" },
-  hard: { label: "ZOR SEVİYE", time: 35, cls: "hard" },
-  very_hard: { label: "ÇOK ZOR SEVİYE", time: 40, cls: "very-hard" },
+  easy: { label: "KOLAY SEVİYE", time: 60, cls: "easy" },
+  medium: { label: "ORTA SEVİYE", time: 60, cls: "medium" },
+  hard: { label: "ZOR SEVİYE", time: 60, cls: "hard" },
+  very_hard: { label: "ÇOK ZOR SEVİYE", time: 60, cls: "very-hard" },
 };
 
 const BONUS_META = {
@@ -107,7 +107,7 @@ export default function GameScreen({
 
   const [guess, setGuess] = useState("");
   const [buzzing, setBuzzing] = useState(false);
-  const [timeLeft, setTimeLeft] = useState(30);
+  const [timeLeft, setTimeLeft] = useState(60);
   const [neseTyped, setNeseTyped] = useState("");
   const [showConfetti, setShowConfetti] = useState(false);
   const [shakeStage, setShakeStage] = useState(false);
@@ -233,7 +233,7 @@ export default function GameScreen({
 
   useEffect(() => {
     if (isMyTurn && inputRef.current) {
-      inputRef.current.focus();
+      inputRef.current.focus({ preventScroll: true });
     }
   }, [isMyTurn]);
 
@@ -468,7 +468,9 @@ export default function GameScreen({
   const isUrgent = room.phase !== "reveal" && timeLeft <= 5;
 
   return (
-    <div className={`game-page ${isUrgent ? "urgent-stage" : ""} ${buzzFlash ? "buzz-flash" : ""}`}>
+    <div
+      className={`game-page ${isUrgent ? "urgent-stage" : ""} ${buzzFlash ? "buzz-flash" : ""} ${isMyTurn ? "my-typing-turn" : ""}`}
+    >
       <StudioBackdrop />
 
       {/* Konfeti Katmanı */}
