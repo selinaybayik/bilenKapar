@@ -1,23 +1,40 @@
 let cachedVoices = [];
+let activeUtterance = null;
+let speakTimer = null;
+let voicesListenerAttached = false;
+
+function getSynth() {
+  if (typeof window === "undefined" || !("speechSynthesis" in window)) {
+    return null;
+  }
+  return window.speechSynthesis;
+}
 
 function loadVoices() {
-  if (typeof window === "undefined" || !("speechSynthesis" in window)) {
-    return [];
-  }
-  const voices = window.speechSynthesis.getVoices();
-  if (voices.length) {
+  const synth = getSynth();
+  if (!synth) return [];
+  const voices = synth.getVoices();
+  if (voices && voices.length) {
     cachedVoices = voices;
   }
   return cachedVoices;
 }
 
 export function warmUpVoices() {
-  if (typeof window === "undefined" || !("speechSynthesis" in window)) return;
+  const synth = getSynth();
+  if (!synth) return;
+
   loadVoices();
-  if ("onvoiceschanged" in window.speechSynthesis) {
-    window.speechSynthesis.onvoiceschanged = () => {
-      loadVoices();
-    };
+
+  if (!voicesListenerAttached) {
+    voicesListenerAttached = true;
+    const handleVoicesChanged = () => loadVoices();
+
+    if (typeof synth.addEventListener === "function") {
+      synth.addEventListener("voiceschanged", handleVoicesChanged);
+    } else if ("onvoiceschanged" in synth) {
+      synth.onvoiceschanged = handleVoicesChanged;
+    }
   }
 }
 
@@ -26,21 +43,21 @@ function pickTurkishFemaleVoice() {
   if (!voices.length) return null;
 
   const trVoices = voices.filter((v) =>
-    v.lang.toLowerCase().replace("_", "-").startsWith("tr")
+    (v.lang || "").toLowerCase().replace("_", "-").startsWith("tr")
   );
   if (!trVoices.length) return null;
 
-  // Bilinen Türkçe kadın sesleri (Windows / macOS / Chrome)
+  // Bilinen Türkçe kadın sesleri (Windows / macOS / iOS / Android)
   const female = trVoices.find((v) =>
     /emel|yelda|filiz|seda|deniz|aylin|zeynep|sibel|eda|selin|female|kadın|kadin/i.test(
-      v.name
+      v.name || ""
     )
   );
   if (female) return { voice: female, isFemaleMatch: true };
 
-  // Erkek olmayan ilk Türkçe sesi seç (Ahmet / Tolga / Mehmet hariç)
+  // Erkek olmayan ilk Türkçe sesi seç
   const notMale = trVoices.find(
-    (v) => !/ahmet|tolga|mehmet|cem|kerem|male|erkek/i.test(v.name)
+    (v) => !/ahmet|tolga|mehmet|cem|kerem|male|erkek/i.test(v.name || "")
   );
   if (notMale) return { voice: notMale, isFemaleMatch: false };
 
@@ -48,31 +65,82 @@ function pickTurkishFemaleVoice() {
 }
 
 export function stopNese() {
-  if (typeof window === "undefined" || !("speechSynthesis" in window)) return;
-  window.speechSynthesis.cancel();
+  if (speakTimer) {
+    clearTimeout(speakTimer);
+    speakTimer = null;
+  }
+  activeUtterance = null;
+  const synth = getSynth();
+  if (!synth) return;
+  try {
+    synth.cancel();
+  } catch {
+    // Sessizce geç
+  }
 }
 
 export function speakNese(text, { enabled = true, rate = 1.02 } = {}) {
   if (!enabled || !text) return;
-  if (typeof window === "undefined" || !("speechSynthesis" in window)) return;
+  const synth = getSynth();
+  if (!synth) return;
 
-  const synth = window.speechSynthesis;
-  synth.cancel();
-  if (synth.paused) synth.resume();
+  warmUpVoices();
 
-  const utterance = new SpeechSynthesisUtterance(text);
-  utterance.lang = "tr-TR";
-  utterance.rate = rate;
-  utterance.volume = 1;
-
-  const picked = pickTurkishFemaleVoice();
-  if (picked?.voice) {
-    utterance.voice = picked.voice;
-    // Doğal kadın sesi yoksa pitch'i biraz yükselterek kadın tonuna yaklaştır
-    utterance.pitch = picked.isFemaleMatch ? 1.06 : 1.28;
-  } else {
-    utterance.pitch = 1.28;
+  if (speakTimer) {
+    clearTimeout(speakTimer);
+    speakTimer = null;
   }
 
-  synth.speak(utterance);
+  const wasActive = synth.speaking || synth.pending;
+  if (wasActive) {
+    try {
+      synth.cancel();
+    } catch {
+      // Sessizce geç
+    }
+  }
+
+  const runSpeak = () => {
+    try {
+      if (synth.paused) {
+        synth.resume();
+      }
+    } catch {
+      // Sessizce geç
+    }
+
+    const utterance = new SpeechSynthesisUtterance(text);
+    utterance.lang = "tr-TR";
+    utterance.rate = rate;
+    utterance.volume = 1;
+
+    const picked = pickTurkishFemaleVoice();
+    if (picked?.voice) {
+      utterance.voice = picked.voice;
+      utterance.pitch = picked.isFemaleMatch ? 1.06 : 1.2;
+    } else {
+      utterance.pitch = 1.15;
+    }
+
+    utterance.onend = () => {
+      if (activeUtterance === utterance) {
+        activeUtterance = null;
+      }
+    };
+    utterance.onerror = () => {
+      if (activeUtterance === utterance) {
+        activeUtterance = null;
+      }
+    };
+
+    activeUtterance = utterance;
+    synth.speak(utterance);
+  };
+
+  // Mobilde cancel() hemen ardından speak() çağrısı sesi yutabiliyor
+  if (wasActive) {
+    speakTimer = setTimeout(runSpeak, 90);
+  } else {
+    runSpeak();
+  }
 }
